@@ -43,7 +43,7 @@ settings:
               contents:
                 - 'version("jvm", "17")'
                 - 'version("android-sdk-min", "28")'
-                - 'version("android-sdk-compile", "36")'
+                - 'version("android-sdk-compile", "37")'
 
                 # keep android-gradle-plugin and kotlin versions in sync according to compatibility table at
                 # https://developer.android.com/build/kotlin-support
@@ -73,6 +73,12 @@ settings:
                 - 'library("androidx-test-core", "androidx.test", "core").versionRef("androidx-test")'
                 - 'library("androidx-test-rules", "androidx.test", "rules").versionRef("androidx-test")'
 
+                # pinned explicitly: androidx.compose.ui:ui-test pulls in espresso-core 3.5.0, which calls
+                # InputManager.getInstance(); that method is gone in Android SDK 37, so Robolectric/Compose UI
+                # tests fail with NoSuchMethodException. 3.7.0 uses getSystemService(InputManager) instead.
+                - 'version("androidx-test-espresso", "3.7.0")'
+                - 'library("androidx-test-espresso-core", "androidx.test.espresso", "espresso-core").versionRef("androidx-test-espresso")'
+
                 - 'version("androidx-test-ext-junit", "1.3.0")'
                 - 'library("androidx-test-ext-junit", "androidx.test.ext", "junit").versionRef("androidx-test-ext-junit")'
 
@@ -82,7 +88,10 @@ settings:
                 - 'library("kotlin-test", "org.jetbrains.kotlin", "kotlin-test").withoutVersion()'
                 - 'library("kotlin-test-junit", "org.jetbrains.kotlin", "kotlin-test-junit").withoutVersion()'
 
-                - 'version("robolectric", "4.16.1")'
+                - 'version("test-parameter-injector", "1.25")'
+                - 'library("test-parameter-injector", "com.google.testparameterinjector", "test-parameter-injector").versionRef("test-parameter-injector")'
+
+                - 'version("robolectric", "4.18.1")'
                 - 'library("robolectric", "org.robolectric", "robolectric").versionRef("robolectric")'
 
                 # explicit asm version until https://github.com/robolectric/robolectric/issues/11204
@@ -107,14 +116,17 @@ build:
         - 'api(testLibs.androidx.test.runner)'
         - 'api(testLibs.kotlinx.coroutines.test)'
         - 'api(testLibs.kotlin.test.junit)'
+        - 'api(testLibs.test.parameter.injector)'
         - 'testImplementation(testLibs.asm)'
         - 'testImplementation(testLibs.robolectric)'
         - 'testImplementation(testLibs.androidx.test.core)'
         - 'testImplementation(testLibs.androidx.test.rules)'
         - 'testImplementation(testLibs.androidx.test.ext.junit)'
+        - 'testImplementation(testLibs.androidx.test.espresso.core)'
         - 'androidTestImplementation(testLibs.androidx.test.core)'
         - 'androidTestImplementation(testLibs.androidx.test.rules)'
         - 'androidTestImplementation(testLibs.androidx.test.ext.junit)'
+        - 'androidTestImplementation(testLibs.androidx.test.espresso.core)'
 
     - block: 'android'
       contents:
@@ -146,6 +158,8 @@ build:
 
     - block: 'tasks.withType<Test>().configureEach'
       contents:
+        # Share one Robolectric sandbox between regular and parameterized tests.
+        - 'systemProperties.put("android.junit.runner", "org.robolectric.RobolectricTestParameterInjector")'
         - 'systemProperties.put("robolectric.logging", "stdout")'
         - 'systemProperties.put("robolectric.graphicsMode", "NATIVE")'
         - block: 'testLogging'
