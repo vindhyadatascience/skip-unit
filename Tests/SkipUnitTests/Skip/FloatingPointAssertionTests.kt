@@ -182,9 +182,13 @@ class FloatingPointAssertionTests : XCTestCase {
             override fun equals(other: Any?): Boolean { comparisons += 1; return other is Value && key == other.key }
             override fun hashCode(): Int = key
         }
-        val value = Value(1)
-        expectEqual(value as Any?, Value(1) as Any?)
-        org.junit.Assert.assertEquals(1, value.comparisons)
+        // RNABrowser-fiea.28: the second argument receives equals(), as JUnit's
+        // assertEquals(expected, actual) asked its expected value; never the first.
+        val first = Value(1)
+        val second = Value(1)
+        expectEqual(first as Any?, second as Any?)
+        org.junit.Assert.assertEquals(1, second.comparisons)
+        org.junit.Assert.assertEquals(0, first.comparisons)
         mustFail { expectEqual(1 as Any?, 1.0 as Any?) }
         mustFail { expectEqual(1.0f as Any?, 1.0 as Any?) }
         expectEqual("same", "same")
